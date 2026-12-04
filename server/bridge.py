@@ -232,10 +232,16 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):
         pass
 
+    def cors(self):
+        # the photo manager on :8150 only, by the names the house reaches it by; never any page on the web
+        o = self.headers.get("Origin") or ""
+        self.send_header("Access-Control-Allow-Origin", o if tvconf.origin_ok(o) else f"http://{tvconf.HOST}:8150")
+        self.send_header("Vary", "Origin")
+
     def send_json(self, obj, code=200):
         b = json.dumps(obj).encode()
         self.send_response(code)
-        self.send_header("Access-Control-Allow-Origin", "*")     # the photo manager on :8150
+        self.cors()
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(b)))
         self.send_header("Cache-Control", "no-cache")
@@ -243,6 +249,8 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_GET(self):
+        if tvconf.refused(self):
+            return
         path, _, q = self.path.partition("?")
         args = dict(x.split("=", 1) for x in q.split("&") if "=" in x)
         if path == "/live":
@@ -306,14 +314,18 @@ class H(BaseHTTPRequestHandler):
         self.send_json({"error": "not found"}, 404)
 
     def do_OPTIONS(self):
+        if tvconf.refused(self):
+            return
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.cors()
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Content-Length", "0")
         self.end_headers()
 
     def do_POST(self):
+        if tvconf.refused(self):
+            return
         path = self.path.partition("?")[0]
         try:
             n = int(self.headers.get("Content-Length") or 0)
