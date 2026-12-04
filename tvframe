@@ -249,6 +249,17 @@ tv_connect() {   # leaves TV set to a connected, allowed adb address
   ok "connected to $(box adb -s "$tv" shell getprop ro.product.model | tr -d '\r') (Android $(box adb -s "$tv" shell getprop ro.build.version.release | tr -d '\r'))"
 }
 
+# Releases after 0.4.4 publish tvframe.apk.sha256 next to the app. An older release (or a custom
+# TVFRAME_APK_URL) has none, and the download is used as before.
+apk_checksum_ok() {
+  local want got
+  want="$(curl -fsSL "$1.sha256" 2>/dev/null | tr -dc '0-9a-f' | cut -c1-64)" || want=""
+  [ ${#want} -eq 64 ] || return 0
+  if command -v sha256sum >/dev/null 2>&1; then got="$(sha256sum "$2" | cut -d' ' -f1)"
+  else got="$(shasum -a 256 "$2" | cut -d' ' -f1)"; fi
+  [ "$got" = "$want" ]
+}
+
 build_apk() {
   local host tz url
   host="$(getconf TVFRAME_HOST)"; tz="$(getconf TVFRAME_TZ)"
@@ -258,9 +269,14 @@ build_apk() {
   if [ "$url" != build ] && [ ! -f android/keystore/tvframe-local.jks ]; then
     mkdir -p android/app/build/outputs/apk/release
     if curl -fsSL -o android/app/build/outputs/apk/release/app-release.apk "$url" 2>/dev/null; then
-      ok "downloaded the TV app"; return
+      if apk_checksum_ok "$url" android/app/build/outputs/apk/release/app-release.apk; then
+        ok "downloaded the TV app"; return
+      fi
+      rm -f android/app/build/outputs/apk/release/app-release.apk
+      note "The downloaded app did not match its published checksum, so it is built here instead."
+    else
+      note "No released app to download, so it is built here instead."
     fi
-    note "No released app to download, so it is built here instead."
   fi
   docker image inspect tvframe-android >/dev/null 2>&1 || { note "Getting the Android build tools (once, about 1.5 GB)"; docker build -q -t tvframe-android android >/dev/null; }
   mkdir -p .home
