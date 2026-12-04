@@ -4,6 +4,7 @@
 
 - The photo API (8153) and the bridge (8154) answer only the photo manager and the TV. A web page on another site can no longer read the guest Wi-Fi card or what's home, or change photos, through your browser, and a public DNS name pointed at your server is refused. If you reach the server by a name that isn't an IP address, a single word, or a .local, .lan, .home.arpa or .ts.net name, add it to `TVFRAME_ALLOWED_HOSTS`.
 - The bridge's `/status` line no longer says whether guests are over. It's a health check, and anything on the LAN can read it.
+- Releases publish `tvframe.apk.sha256`, and `./tvframe tv` checks the downloaded app against it. If it doesn't match, the app is built locally instead.
 - A headline from a feed is labeled with the feed's full name ("NBC Bay Area", not "Local – NBC").
 
 ## 0.4.4
