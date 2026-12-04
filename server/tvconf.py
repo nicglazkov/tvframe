@@ -4,7 +4,7 @@ They live outside the repo in ~/.config/tvframe/config.env (KEY=value lines; see
 carries nothing about the house it runs in. An environment variable of the same name wins over the file, and
 TVFRAME_CONFIG points at a different file. Everything is optional: a missing value turns its feature off.
 """
-import json, os, re
+import ipaddress, json, os, re
 
 PATH = os.path.expanduser(os.environ.get("TVFRAME_CONFIG", "~/.config/tvframe/config.env"))
 # Where TV Frame lives: the code, and in folders git ignores, the library and everything built from it.
@@ -50,6 +50,55 @@ def path(key, default):
 
 # this server, as the TV and phones on the LAN reach it (photo manager, map and thumbnail links)
 HOST = get("TVFRAME_HOST", "127.0.0.1")
+# More names the house reaches this server by, comma separated (a router DNS name such as frame.home.arpa). IP
+# addresses on the LAN or tailnet, single-label names, .local, .lan, .home.arpa and .ts.net names need no entry.
+ALLOWED_HOSTS = {h.strip().lower() for h in get("TVFRAME_ALLOWED_HOSTS").split(",") if h.strip()}
+_CGNAT = ipaddress.ip_network("100.64.0.0/10")  # Tailscale
+
+
+def host_ok(host):
+    """Whether a Host header (or the host in an Origin) names this server the way the house reaches it. A web page
+    elsewhere can point a public DNS name of its own at this box (DNS rebinding); such a name is refused."""
+    h = (host or "").strip().lower()
+    if h.startswith("["):
+        h = h[1:].split("]")[0]
+    elif h.count(":") == 1:
+        h = h.split(":")[0]
+    h = h.rstrip(".")
+    if not h:
+        return False
+    if h in ("localhost", HOST.lower()) or h in ALLOWED_HOSTS:
+        return True
+    try:
+        ip = ipaddress.ip_address(h)
+        return ip.is_private or ip.is_loopback or ip.is_link_local or (ip.version == 4 and ip in _CGNAT)
+    except ValueError:
+        pass
+    return "." not in h or h.endswith((".local", ".lan", ".home.arpa", ".ts.net"))
+
+
+def origin_ok(origin):
+    """Whether a browser Origin is the photo manager (Caddy on 8150) as the house reaches it."""
+    m = re.fullmatch(r"https?://([^/]+):8150", origin or "")
+    return bool(m) and host_ok(m.group(1))
+
+
+def refused(handler):
+    """True, after answering 403, when a request is not for us: a Host this box is not known by, or a browser
+    request from a page that is not the photo manager. The TV app and scripts send no Origin and are let through
+    on the Host alone."""
+    origin = handler.headers.get("Origin")
+    if host_ok(handler.headers.get("Host")) and (origin is None or origin_ok(origin)):
+        return False
+    body = b'{"ok": false, "error": "forbidden"}'
+    handler.send_response(403)
+    handler.send_header("Content-Type", "application/json")
+    handler.send_header("Content-Length", str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+    return True
+
+
 # the TV, for adb: host:port
 TV = get("TVFRAME_TV")
 # local time for schedules, logs and the glance screen

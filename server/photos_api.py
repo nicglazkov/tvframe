@@ -699,7 +699,7 @@ class H(BaseHTTPRequestHandler):
     def cors(self):
         o = self.headers.get("Origin") or ""
         # the manager on 8150, by any host name it is reached by on the LAN or tailnet
-        self.send_header("Access-Control-Allow-Origin", o if re.fullmatch(r"http://[A-Za-z0-9.\-]+:8150", o) else f"http://{tvconf.HOST}:8150")
+        self.send_header("Access-Control-Allow-Origin", o if tvconf.origin_ok(o) else f"http://{tvconf.HOST}:8150")
         self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -718,9 +718,13 @@ class H(BaseHTTPRequestHandler):
         return self.send({"ok": False, "error": msg}, code)
 
     def do_OPTIONS(self):
+        if tvconf.refused(self):
+            return
         self.send_response(204); self.cors(); self.send_header("Content-Length", "0"); self.end_headers()
 
     def do_GET(self):
+        if tvconf.refused(self):
+            return
         if self.path.split("?", 1)[0] == "/lib":
             return self.send(listing())
         if self.path.split("?", 1)[0] == "/albums":
@@ -778,6 +782,8 @@ class H(BaseHTTPRequestHandler):
         return self.send({"ok": True, "album": album, "file": os.path.basename(dst)})
 
     def do_POST(self):
+        if tvconf.refused(self):
+            return
         path = self.path.split("?", 1)[0]
         if path == "/upload":
             try:
