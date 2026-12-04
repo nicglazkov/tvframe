@@ -277,7 +277,9 @@ class H(BaseHTTPRequestHandler):
         if path == "/art":
             k = next((k for k in SONOS if HOME_ENTITIES.get(k) == args.get("e")), None)
             pic = ((home.get(k) or {}).get("attributes") or {}).get("entity_picture") if k else None
-            if not pic:
+            # The HA token goes with this request, so only a path on HA itself ("/api/..."). An outside URL,
+            # or a "//host" or "@host" form, would carry the token somewhere else.
+            if not pic or not pic.startswith("/") or pic.startswith("//") or "@" in pic.split("?")[0]:
                 return self.send_json({"error": "no art"}, 404)
             try:
                 req = urllib.request.Request(HA_URL + pic, headers={"Authorization": "Bearer " + TOKEN})
