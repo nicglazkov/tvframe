@@ -6,6 +6,7 @@
 - The bridge's `/status` line no longer says whether guests are over. It's a health check, and anything on the LAN can read it.
 - Releases publish `tvframe.apk.sha256`, and `./tvframe tv` checks the downloaded app against it. If it doesn't match, the app is built locally instead.
 - The bridge only fetches album art from a path on Home Assistant itself, since the request carries the HA token.
+- Workflow actions are pinned to commit SHAs, since the release job holds the APK signing key. Dependabot keeps the pins current.
 - A headline from a feed is labeled with the feed's full name ("NBC Bay Area", not "Local – NBC").
 
 ## 0.4.4
