@@ -364,15 +364,16 @@ class Server(ThreadingHTTPServer):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8154)
+    ap.add_argument("--host", default="0.0.0.0", help="address to listen on, such as the LAN address (default: all)")
     a = ap.parse_args()
     if HA_URL and TOKEN:
         threading.Thread(target=ws_loop, daemon=True).start()
         threading.Thread(target=rest_loop, daemon=True).start()
     else:
         log("no HA_URL or token in config.env: home states are off")
-    srv = Server(("0.0.0.0", a.port), H)
+    srv = Server((a.host, a.port), H)
     srv.daemon_threads = True
-    log(f"bridge on :{a.port}")
+    log(f"bridge on {a.host}:{a.port}")
     srv.serve_forever()
 
 

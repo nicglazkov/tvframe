@@ -18,10 +18,13 @@ services:
       - ${TVFRAME_CONFIG_DIR:-./.home/.config/tvframe}:/tvframe/.home/.config/tvframe
     # The TV app and the photo manager expect these ports. The variables are only for a test install next to
     # a real one.
+    # TVFRAME_BIND (in .env) publishes them on one address only, such as the server's LAN address, so they
+    # aren't reachable on every interface (a VPN or tailnet included). The default is every IPv4 interface. Docker's
+    # old default (no address) also published on IPv6.
     ports:
-      - "${TVFRAME_PORT_MEDIA:-8151}:8151"    # playlist and media, for the TV
-      - "${TVFRAME_PORT_API:-8153}:8153"      # the photo manager's API
-      - "${TVFRAME_PORT_BRIDGE:-8154}:8154"   # what the TV shows, live data
+      - "${TVFRAME_BIND:-0.0.0.0}:${TVFRAME_PORT_MEDIA:-8151}:8151"    # playlist and media, for the TV
+      - "${TVFRAME_BIND:-0.0.0.0}:${TVFRAME_PORT_API:-8153}:8153"      # the photo manager's API
+      - "${TVFRAME_BIND:-0.0.0.0}:${TVFRAME_PORT_BRIDGE:-8154}:8154"   # what the TV shows, live data
     cap_add: [SYS_NICE]                       # lets x265 place its threads (else a set_mempolicy warning per encode)
     stop_grace_period: 20s
 
@@ -29,7 +32,7 @@ services:
     image: caddy:2.10-alpine
     restart: unless-stopped
     ports:
-      - "${TVFRAME_PORT_WEB:-8150}:8150"      # the photo manager
+      - "${TVFRAME_BIND:-0.0.0.0}:${TVFRAME_PORT_WEB:-8150}:8150"      # the photo manager
     volumes:
       - ./site:/srv:ro
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
