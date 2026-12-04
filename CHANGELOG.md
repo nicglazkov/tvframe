@@ -8,6 +8,7 @@
 - The bridge only fetches album art from a path on Home Assistant itself, since the request carries the HA token.
 - Workflow actions are pinned to commit SHAs, since the release job holds the APK signing key. Dependabot keeps the pins current.
 - `TVFRAME_BIND` in .env publishes the Docker ports on one address, such as the LAN address, instead of every interface. Without Docker, `bridge.py --host` and `TVFRAME_API_HOST` do the same. Nothing changes unless you set them.
+- `TVFRAME_BIND` in .env publishes the Docker ports on one address, such as the LAN address, instead of every interface. Without Docker, `bridge.py --host` and `TVFRAME_API_HOST` do the same. Without them everything still listens on every IPv4 address. One change: with no address set, the Docker ports now publish on IPv4 only, where Docker's default also published on IPv6. The TV and phones on the LAN use IPv4, so that shouldn't matter.
 - A headline from a feed is labeled with the feed's full name ("NBC Bay Area", not "Local – NBC").
 
 ## 0.4.4

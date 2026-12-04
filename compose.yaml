@@ -19,7 +19,8 @@ services:
     # The TV app and the photo manager expect these ports. The variables are only for a test install next to
     # a real one.
     # TVFRAME_BIND (in .env) publishes them on one address only, such as the server's LAN address, so they
-    # aren't reachable on every interface (a VPN or tailnet included). The default is every interface.
+    # aren't reachable on every interface (a VPN or tailnet included). The default is every IPv4 interface. Docker's
+    # old default (no address) also published on IPv6.
     ports:
       - "${TVFRAME_BIND:-0.0.0.0}:${TVFRAME_PORT_MEDIA:-8151}:8151"    # playlist and media, for the TV
       - "${TVFRAME_BIND:-0.0.0.0}:${TVFRAME_PORT_API:-8153}:8153"      # the photo manager's API
