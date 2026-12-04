@@ -1088,4 +1088,6 @@ class H(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     threading.Timer(10.0, unfinished).start()
     threading.Thread(target=season_loop, daemon=True).start()
-    ThreadingHTTPServer(("0.0.0.0", 8153), H).serve_forever()
+    # TVFRAME_API_HOST: listen on one address only (the LAN address, say). Inside Docker leave it unset and use
+    # TVFRAME_BIND in .env instead, since the container has to listen on all of its own interfaces.
+    ThreadingHTTPServer((os.environ.get("TVFRAME_API_HOST") or "0.0.0.0", 8153), H).serve_forever()
