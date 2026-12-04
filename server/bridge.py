@@ -304,8 +304,9 @@ class H(BaseHTTPRequestHandler):
                     cond.wait(end - time.time())
             return self.send_json(cmds)
         if path == "/status":
-            g = {True: "yes", False: "no", None: "unknown"}[guests_now()]
-            b = f"ok ha={'up' if state['ha_ok'] else 'down'} guests={g} wifi_card={tvconf.GUEST_WIFI}\n".encode()
+            # Health only. Whether anyone is over stays out of it: /status is
+            # what people curl from anywhere on the LAN.
+            b = f"ok ha={'up' if state['ha_ok'] else 'down'} wifi_card={tvconf.GUEST_WIFI}\n".encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/plain")
             self.send_header("Content-Length", str(len(b)))
