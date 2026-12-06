@@ -1,14 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.4.5
 
-- The photo API (8153) and the bridge (8154) answer only the photo manager and the TV. A web page on another site can no longer read the guest Wi-Fi card or what's home, or change photos, through your browser, and a public DNS name pointed at your server is refused. If you reach the server by a name that isn't an IP address, a single word, or a .local, .lan, .home.arpa or .ts.net name, add it to `TVFRAME_ALLOWED_HOSTS`.
+Security fixes for the server. The TV app itself is unchanged from 0.4.4.
+
+- The photo API on 8153 and the bridge on 8154 answer only the photo manager and the TV. A web page on another site can no longer read the guest Wi-Fi card or what's home, or change photos, through your browser, and a public DNS name pointed at your server is refused. If you reach the server by a name that isn't an IP address, a single word, or a .local, .lan, .home.arpa or .ts.net name, add it to `TVFRAME_ALLOWED_HOSTS`.
 - The bridge's `/status` line no longer says whether guests are over. It's a health check, and anything on the LAN can read it.
 - Releases publish `tvframe.apk.sha256`, and `./tvframe tv` checks the downloaded app against it. If it doesn't match, the app is built locally instead.
-- The bridge only fetches album art from a path on Home Assistant itself, since the request carries the HA token.
+- The bridge only fetches album art from a path on Home Assistant itself, since that request sends the HA token.
 - Workflow actions are pinned to commit SHAs, since the release job holds the APK signing key. Dependabot keeps the pins current.
-- `TVFRAME_BIND` in .env publishes the Docker ports on one address, such as the LAN address, instead of every interface. Without Docker, `bridge.py --host` and `TVFRAME_API_HOST` do the same. Nothing changes unless you set them.
-- `TVFRAME_BIND` in .env publishes the Docker ports on one address, such as the LAN address, instead of every interface. Without Docker, `bridge.py --host` and `TVFRAME_API_HOST` do the same. Without them everything still listens on every IPv4 address. One change: with no address set, the Docker ports now publish on IPv4 only, where Docker's default also published on IPv6. The TV and phones on the LAN use IPv4, so that shouldn't matter.
+- `TVFRAME_BIND` in .env publishes the Docker ports on one address, such as the LAN address, instead of every interface. Without Docker, `bridge.py --host`, `serve.py --bind` and `TVFRAME_API_HOST` do the same, and `TVFRAME_BIND=<address> docker compose -f deploy/site.compose.yml up -d` does it for the photo manager. Without them everything still listens on every IPv4 address. One change: with no address set, the Docker ports now publish on IPv4 only, where Docker's default also published on IPv6. The TV and phones on the LAN use IPv4, so that shouldn't matter.
 - A headline from a feed is labeled with the feed's full name ("NBC Bay Area", not "Local – NBC").
 
 ## 0.4.4
