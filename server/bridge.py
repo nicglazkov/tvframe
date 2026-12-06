@@ -73,19 +73,25 @@ def home_update(eid, s):
                 sonos_update()
 
 
+def ha_path(pic):
+    """True for a path on Home Assistant itself, the only kind of picture /art fetches (it sends the HA token)."""
+    return bool(pic) and pic.startswith("/") and not pic.startswith("//") and "@" not in pic.split("?")[0]
+
+
 def sonos_now():
     """The Sonos speaker that is playing, as the card shows it. Grouped speakers play the same thing, so the
-    first one playing wins. Art goes through /art so the TV never sees an HA token."""
-    for k in SONOS:
-        m = home.get(k) or {}
-        a = m.get("attributes", {})
-        if m.get("state") == "playing" and a.get("media_title"):
-            eid = HOME_ENTITIES[k]
-            pic = a.get("entity_picture") or ""
-            return {"playing": True, "title": a.get("media_title"), "artist": a.get("media_artist") or "",
-                    "album": a.get("media_album_name") or "", "room": a.get("friendly_name") or "Sonos",
-                    "art": f"/art?e={eid}&c={zlib.crc32(pic.encode())}" if pic else None}
-    return {"playing": False}
+    first one playing wins. Art goes through /art so the TV never sees an HA token. A Music Assistant player
+    gives its art as a full URL, which /art won't fetch, so the art comes from whichever playing speaker has
+    it as a path on HA (the Sonos one in the same group)."""
+    playing = [(k, (home.get(k) or {}).get("attributes", {})) for k in SONOS
+               if (home.get(k) or {}).get("state") == "playing" and ((home.get(k) or {}).get("attributes") or {}).get("media_title")]
+    if not playing:
+        return {"playing": False}
+    k, a = playing[0]
+    art = next(((HOME_ENTITIES[j], b.get("entity_picture")) for j, b in playing if ha_path(b.get("entity_picture"))), None)
+    return {"playing": True, "title": a.get("media_title"), "artist": a.get("media_artist") or "",
+            "album": a.get("media_album_name") or "", "room": a.get("friendly_name") or "Sonos",
+            "art": f"/art?e={art[0]}&c={zlib.crc32(art[1].encode())}" if art else None}
 
 
 def sonos_update():
@@ -279,7 +285,7 @@ class H(BaseHTTPRequestHandler):
             pic = ((home.get(k) or {}).get("attributes") or {}).get("entity_picture") if k else None
             # The HA token goes with this request, so only a path on HA itself ("/api/..."). An outside URL,
             # or a "//host" or "@host" form, would carry the token somewhere else.
-            if not pic or not pic.startswith("/") or pic.startswith("//") or "@" in pic.split("?")[0]:
+            if not ha_path(pic):
                 return self.send_json({"error": "no art"}, 404)
             try:
                 req = urllib.request.Request(HA_URL + pic, headers={"Authorization": "Bearer " + TOKEN})
