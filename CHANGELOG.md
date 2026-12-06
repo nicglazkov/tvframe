@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Album art shows again when music plays through Music Assistant. Its player gives the art as a full URL, which the bridge no longer fetches with the HA token since 0.4.5, so the card now takes the art from the Sonos speaker in the same group, which gives it as a path on Home Assistant.
+
 ## 0.4.5
 
 Security fixes for the server. The TV app itself is unchanged from 0.4.4.
