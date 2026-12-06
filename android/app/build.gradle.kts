@@ -28,8 +28,8 @@ android {
         applicationId = "app.tvframe"
         minSdk = 31
         targetSdk = 34
-        versionCode = 21
-        versionName = "0.4.4"
+        versionCode = 22
+        versionName = "0.4.5"
         buildConfigField("String", "TVFRAME_SERVER", "\"$tvframeServer\"")
         buildConfigField("String", "TVFRAME_TZ", "\"$tvframeTz\"")
     }
